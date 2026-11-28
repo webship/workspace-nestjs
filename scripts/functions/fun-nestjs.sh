@@ -53,6 +53,10 @@ readonly NESTJS_LINES='12 11';
 readonly NESTJS_CLI_12='12.0.15';
 readonly NESTJS_CLI_11='11.0.24';
 
+# The framework's agent skills (https://www.npmjs.com/package/@nestjs/skills), pinned: what --with-skills adds to a new
+# app of NestJS 12 once its packages are installed (`nest new --skip-install` writes only CLAUDE.md for them).
+readonly NESTJS_SKILLS_VERSION='0.1.4';
+
 # Node.js, the app's language, at the major version of the workspace rule: DDEV's web container on DDEV, the stack's
 # image (node:<version>-bookworm-slim) on another runtime.
 readonly NESTJS_NODE_VERSION='24';
@@ -108,6 +112,19 @@ function nestjs_cli_version() {
     12) echo "${NESTJS_CLI_12}" ;;
     11) echo "${NESTJS_CLI_11}" ;;
   esac
+}
+
+# What the command-line tool is told besides the skeleton, per release line, and with --with-skills. Asked nothing, the
+# tool of NestJS 12 sets up an observability package (@nestjs/observe) and the framework's agent skills (CLAUDE.md, and
+# the skills of three coding agents once the packages are installed): neither is part of what the app runs, so the
+# builder leaves both out, as analytics is off in the other builders. AGENTS.md, the skeleton's own pointer to the docs
+# for coding agents, stays as its README.md does. --with-skills keeps the skills (`--skills all`, then @nestjs/skills
+# once the packages are installed); the app's owner adds the observability package when they want it. The tool of 11
+# does neither, and has no such flags.
+function nestjs_new_flags() {
+  local line="$1" skills="$2" ;
+  [ "${line}" = '12' ] || return 0 ;
+  if [ "${skills}" = 'yes' ] ; then echo '--no-observe --skills all' ; else echo '--no-observe --skip-skills' ; fi
 }
 
 # Is this app the demo template's? The pack's demo leaves its docs module, the shop's page and its global prefix in it.
@@ -259,12 +276,13 @@ SERVEEOF
 # the line), or the folder of a repository. An app of your own must be a NestJS app whose packages are its own (not
 # those of a workspace of its repository).
 function nestjs_get_app() {
-  local project_path="$1" template="$2" line="$3" source="$4" ref="$5" app_path="$6" root cli ;
+  local project_path="$1" template="$2" line="$3" source="$4" ref="$5" app_path="$6" skills="${7:-no}" root cli ;
   root="$(nestjs_root)" ;
   if [ -z "${source}" ] ; then
     cli="$(nestjs_cli_version "${line}")" ;
+    local extra ; extra="$(nestjs_new_flags "${line}" "${skills}")" ;
     echo "Making a new app with the framework's command-line tool (@nestjs/cli ${cli}, NestJS ${line}): its skeleton." ;
-    ddev exec -d "${root}" "npx --yes @nestjs/cli@${cli} new ${NESTJS_APP} --package-manager npm --skip-git --skip-install" < /dev/null \
+    ddev exec -d "${root}" "npx --yes @nestjs/cli@${cli} new ${NESTJS_APP} --package-manager npm --skip-git --skip-install${extra:+ ${extra}}" < /dev/null \
       || { echo "nest new failed." ; return 1 ; } ;
     local packages='' ;
     if [ "${template}" = 'demo' ] ; then
@@ -279,6 +297,11 @@ function nestjs_get_app() {
     echo "Installing the app's packages with npm." ;
     ddev exec -d "${root}/${NESTJS_APP}" "npm install --no-audit --no-fund${packages:+ --save-exact ${packages}}" < /dev/null \
       || { echo "npm install failed." ; return 1 ; } ;
+    if [ "${skills}" = 'yes' ] ; then
+      echo "Adding the framework's agent skills (@nestjs/skills ${NESTJS_SKILLS_VERSION}, every agent it knows)." ;
+      ddev exec -d "${root}/${NESTJS_APP}" "npx --yes @nestjs/skills@${NESTJS_SKILLS_VERSION} add --agent all" < /dev/null \
+        || { echo "The framework's agent skills could not be added." ; return 1 ; } ;
+    fi
     return 0 ;
   fi
   echo "Getting the app: ${source}${ref:+ at ${ref}}${app_path:+, its folder ${app_path}/}" ;
@@ -339,6 +362,16 @@ function nestjs_build() {
     echo "--line picks the release of a new app, and an app of your own (--source) has its own: give one of them. Nothing was changed." ;
     exit 1 ;
   fi
+  local skills='no' ;
+  [ "${WITH_SKILLS:-}" = 'yes' ] || [ "${WITH_SKILLS:-}" = 'True' ] && skills='yes' ;
+  if [ "${skills}" = 'yes' ] && [ -n "${source}" ] ; then
+    echo "--with-skills is for a new app: an app of your own (--source) has what it has. Nothing was changed." ;
+    exit 1 ;
+  fi
+  if [ "${skills}" = 'yes' ] && [ "${line}" = '11' ] ; then
+    echo "--with-skills is for NestJS 12: the command-line tool of 11 adds no agent skills. Nothing was changed." ;
+    exit 1 ;
+  fi
   if [ -z "${source}" ] ; then
     template="${template:-demo}" ;
     line="${line:-12}" ;
@@ -371,6 +404,7 @@ function nestjs_build() {
   if [ -n "${source}" ] ; then made="${source}${ref:+ (${ref})}${app_path:+, ${app_path}/}" ;
   elif [ "${template}" = 'demo' ] ; then made="the skeleton of @nestjs/cli $(nestjs_cli_version "${line}") (NestJS ${line}), with the demo of ${NESTJS_STEPS_PACKAGE} ${NESTJS_DEMO_PACK_VERSION}" ;
   else made="the skeleton of @nestjs/cli $(nestjs_cli_version "${line}") (NestJS ${line})" ; fi
+  [ "${skills}" = 'yes' ] && made="${made}, with the framework's agent skills" ;
 
   cd ${WORKSPACE_ROOT}/${doc_name} || exit 1 ;
 
@@ -398,7 +432,7 @@ function nestjs_build() {
   echo "Starting the project: Node.js ${NESTJS_NODE_VERSION} in the app's container." ;
   ddev_up start -y < /dev/null || exit 1 ;
 
-  nestjs_get_app "${project_path}" "${template}" "${line}" "${source}" "${ref}" "${app_path}" || exit 1 ;
+  nestjs_get_app "${project_path}" "${template}" "${line}" "${source}" "${ref}" "${app_path}" "${skills}" || exit 1 ;
 
   local app="${project_path}/${NESTJS_APP}" ;
   local pm ; pm="$(nestjs_package_manager "${app}")" ;

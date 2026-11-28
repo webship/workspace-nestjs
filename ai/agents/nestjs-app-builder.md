@@ -31,6 +31,7 @@ cd ~/workspace/dev
 bash cmd-nestjs-project.sh nest1 --install                      # NestJS 12: the skeleton with the step pack's demo
 bash cmd-nestjs-project.sh nest11 --line 11 --install            # NestJS 11, the last of 11
 bash cmd-nestjs-project.sh nestmin --template minimal --install  # the skeleton alone: "Hello World!" at /
+bash cmd-nestjs-project.sh nest2 --with-skills --install         # NestJS 12, the framework's agent skills kept
 bash cmd-nestjs-project.sh nestown --source https://github.com/<you>/<app>.git --ref main --install
 bash cmd-nestjs-project.sh nest1 --runtime docker --install      # on Docker Compose instead of DDEV
 bash cmd-nestjs-project.sh nest1 --runtime podman --install      # on Podman, or --runtime kubernetes on a cluster

@@ -13,6 +13,11 @@ parser.add_argument('--line',
                     default="_none_",
                     choices=['12', '11'],
                     help='The release line of a new app: 12 (the default: NestJS 12, the latest) or 11 (NestJS 11, the last of 11). The command-line tool that makes it is pinned for each.')
+parser.add_argument('--with-skills',
+                    dest='WITH_SKILLS',
+                    action='store_true',
+                    default=False,
+                    help='On NestJS 12: keep the agent skills of the framework in the new app (CLAUDE.md and the skills of three coding agents, added once its packages are installed), which the builder leaves out by default.')
 parser.add_argument('-t', '--template',
                     dest='TEMPLATE',
                     default="_none_",

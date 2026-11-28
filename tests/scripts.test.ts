@@ -277,7 +277,7 @@ test('a new app: the skeleton of the pinned command-line tool with the demo of t
   assert.match(b.calls, /^ddev config --project-type=generic --webserver-type=generic --docroot= --project-name=app1 --omit-containers=db --nodejs-version=24$/m);
   assert.ok(fs.readFileSync(path.join(b.project, '.ddev', 'config.nestjs.yaml'), 'utf8').includes(SERVE), 'the daemon runs the serve script');
   assert.match(b.calls, /^ddev start -y$/m);
-  assert.match(b.calls, /^ddev exec -d \/var\/www\/html npx --yes @nestjs\/cli@12\.0\.15 new app --package-manager npm --skip-git --skip-install$/m);
+  assert.match(b.calls, /^ddev exec -d \/var\/www\/html npx --yes @nestjs\/cli@12\.0\.15 new app --package-manager npm --skip-git --skip-install --no-observe --skip-skills$/m, 'the app holds only what it runs: no observability package, no agent skills');
   assert.match(b.calls, /^ddev exec -d \/var\/www\/html rm -rf \/tmp\/nestjs-demo && mkdir -p \/tmp\/nestjs-demo && cd \/tmp\/nestjs-demo && npm pack --silent @webship-js\/nestjs-steps@2\.0\.0 > \/dev\/null && tar -xzf \.\/\*\.tgz && test -d package\/demo\/src && /m);
   assert.match(b.calls, /rm -rf \/var\/www\/html\/app\/src\/app\.service\.ts \/var\/www\/html\/app\/src\/app\.controller\.spec\.ts \/var\/www\/html\/app\/test && cp -a package\/demo\/src\/\. \/var\/www\/html\/app\/src\/ && cp -a package\/demo\/views \/var\/www\/html\/app\/ /, 'the demo goes over the skeleton, in place of its example');
   assert.match(b.calls, /^ddev exec -d \/var\/www\/html\/app npm install --no-audit --no-fund --save-exact @nestjs\/swagger@12\.1\.3 hbs@4\.2\.0$/m, 'the packages the pack names for the line, at their exact versions');
@@ -294,20 +294,39 @@ test('a new app: the skeleton of the pinned command-line tool with the demo of t
   assert.match(b.r.stdout, /dev app1 is served: the NestJS app in app\/ \(the skeleton of @nestjs\/cli 12\.0\.15 \(NestJS 12\), with the demo of @webship-js\/nestjs-steps 2\.0\.0\)\./);
   assert.doesNotMatch(b.calls, /^ddev stop/m, 'with --install the app stays served');
   assert.doesNotMatch(b.calls, /git clone|@latest/, 'nothing is cloned, nothing is taken at latest');
+  assert.doesNotMatch(b.calls, /@nestjs\/skills/, 'no agent skills without --with-skills');
 });
 
 test('--line 11: the command-line tool of 11 and the packages the pack names for 11', () => {
   const b = build({ env: { LINE: '11' } });
   assert.strictEqual(b.r.status, 0, b.r.stderr + b.r.stdout);
-  assert.match(b.calls, /npx --yes @nestjs\/cli@11\.0\.24 new app /);
+  assert.match(b.calls, /npx --yes @nestjs\/cli@11\.0\.24 new app --package-manager npm --skip-git --skip-install$/m, 'the tool of 11 adds neither, and has no such flags');
   assert.match(b.calls, /npm install --no-audit --no-fund --save-exact @nestjs\/swagger@11\.4\.8 hbs@4\.2\.0$/m);
   assert.match(b.r.stdout, /\(the skeleton of @nestjs\/cli 11\.0\.24 \(NestJS 11\), with the demo of @webship-js\/nestjs-steps 2\.0\.0\)/);
+});
+
+test('--with-skills keeps the framework\'s agent skills on NestJS 12, and is refused with --source or on 11', () => {
+  const b = build({ env: { WITH_SKILLS: 'yes' } });
+  assert.strictEqual(b.r.status, 0, b.r.stderr + b.r.stdout);
+  assert.match(b.calls, /^ddev exec -d \/var\/www\/html npx --yes @nestjs\/cli@12\.0\.15 new app --package-manager npm --skip-git --skip-install --no-observe --skills all$/m, 'the skills of every agent the tool knows, still no observability package');
+  assert.match(b.calls, /^ddev exec -d \/var\/www\/html\/app npx --yes @nestjs\/skills@0\.1\.4 add --agent all$/m, 'the skills themselves, pinned, once the packages are installed');
+  assert.ok(b.calls.indexOf('npm install') < b.calls.indexOf('@nestjs/skills@'), 'after the packages');
+  assert.match(b.r.stdout, /\(the skeleton of @nestjs\/cli 12\.0\.15 \(NestJS 12\), with the demo of @webship-js\/nestjs-steps 2\.0\.0, with the framework's agent skills\)/);
+  for (const [env, message] of [
+    [{ WITH_SKILLS: 'yes', SOURCE: 'https://example.com/app.git' }, /--with-skills is for a new app: an app of your own \(--source\) has what it has\./],
+    [{ WITH_SKILLS: 'yes', LINE: '11' }, /--with-skills is for NestJS 12: the command-line tool of 11 adds no agent skills\./],
+  ] as Array<[Record<string, string>, RegExp]>) {
+    const refused = build({ env });
+    assert.strictEqual(refused.r.status, 1, JSON.stringify(env));
+    assert.match(refused.r.stdout, message);
+    assert.strictEqual(refused.calls, '', 'no ddev command ran');
+  }
 });
 
 test('without --install the app is built and the project stopped; --template minimal is the skeleton alone', () => {
   const b = build({ env: { INSTALL: '', TEMPLATE: 'minimal' } });
   assert.strictEqual(b.r.status, 0, b.r.stderr + b.r.stdout);
-  assert.match(b.calls, /@nestjs\/cli@12\.0\.15 new app /);
+  assert.match(b.calls, /@nestjs\/cli@12\.0\.15 new app --package-manager npm --skip-git --skip-install --no-observe --skip-skills$/m);
   assert.doesNotMatch(b.calls, /npm pack/, 'no demo');
   assert.match(b.calls, /^ddev exec -d \/var\/www\/html\/app npm install --no-audit --no-fund$/m, 'the skeleton\'s own packages');
   assert.doesNotMatch(b.env, /PASSWORD/, 'the skeleton has no accounts');
@@ -478,6 +497,7 @@ test('the builder takes the runtimes it is proven on, the two lines and the two 
   assert.match(args, /choices=\['ddev', 'docker', 'podman', 'kubernetes'\]/);
   assert.match(args, /dest='RUNTIME',\n\s+default="_none_"/);
   assert.match(args, /'--line',\n\s+dest='LINE',\n\s+default="_none_",\n\s+choices=\['12', '11'\]/);
+  assert.match(args, /'--with-skills',\n\s+dest='WITH_SKILLS',\n\s+action='store_true',\n\s+default=False,/);
   assert.match(args, /'--template',\n\s+dest='TEMPLATE',\n\s+default="_none_",\n\s+choices=\['demo', 'minimal'\]/);
   assert.match(args, /'--path',\n\s+dest='APP_PATH',/, '--path would otherwise set PATH');
   for (const help of args.match(/help='[^\n]*/g) || []) assert.match(help, /^help='[^']*'\)?$/, help);

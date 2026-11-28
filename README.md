@@ -120,6 +120,7 @@ bash cmd-nestjs-project.sh nestown --source https://github.com/<you>/<repo>.git 
 | `--line 12` or `--line 11` | The release line of a new app: the command-line tool that makes it is pinned for each (12.0.15, 11.0.24). 12, the latest, by default. |
 | `--template demo` | The default: the skeleton with the demo of `@webship-js/nestjs-steps` at the release the builder pins, and the packages that demo names for the line (`@nestjs/swagger`, `@nestjs/jwt`, `@nestjs/terminus`, `@nestjs/platform-fastify`, class-validator, class-transformer, hbs), at their exact versions |
 | `--template minimal` | The skeleton alone |
+| `--with-skills` | On NestJS 12: keep the framework's agent skills in the new app (see below) |
 | `--source <repository>` | An app of your own instead: a NestJS app (`@nestjs/core` in its `package.json`) whose packages are its own; npm, pnpm or yarn by its lock file |
 | `--ref <branch or tag>`, `--path <folder>` | Its branch or tag, and its folder in a repository of several apps |
 | `--install` | Serve the app and check that it answers |
@@ -130,6 +131,21 @@ The app's source is in `<name>/app/`, its build in `<name>/app/dist/`. It is ser
 the app's settings in `<name>/.webship-nestjs/env`, which only the project's user can read: the port its server
 listens on (`PORT=3000`) and, for the demo, the passwords of its two accounts. The builder deletes a project of the
 same name first.
+
+**What the command-line tool would add on NestJS 12, and the builder leaves out.** Asked nothing, `nest new` of
+`@nestjs/cli` 12.0.15 adds two things the app does not run, so the builder passes `--no-observe --skip-skills`, as
+analytics is off in the other builders (the tool of 11 adds neither, and has no such flags):
+
+- **An observability package,** `@nestjs/observe`, in the app's dependencies, which sends nothing until it is linked.
+  To have it, add it to the app and link it, in the app's container:
+  `ddev exec -d /var/www/html/app "npm install @nestjs/observe && npx @nestjs/observe link"`.
+- **The framework's agent skills:** `CLAUDE.md`, and the skills of three coding agents in `.claude/skills/` and
+  `.agents/skills/`. Build with `--with-skills` to keep them: the builder passes the tool's `--skills all`, then adds
+  the skills once the app's packages are installed (`@nestjs/skills`, pinned to 0.1.4). Or add them later, in the app's
+  container: `ddev exec -d /var/www/html/app "npx --yes @nestjs/skills@0.1.4 add --agent all"`.
+
+`AGENTS.md`, the skeleton's own pointer to the framework's docs for coding agents, stays either way, as its
+`README.md` does.
 
 The demo is a shop's API under the global prefix `/v1`: its products (`/v1/products`), a sign-in for the accounts
 admin and editor (`POST /v1/auth/login`, a bearer token), the ValidationPipe, a guard and roles (only admin removes a
