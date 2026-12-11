@@ -1,0 +1,9 @@
+{
+  "--install` from a sites folder (dev, test, sandboxes, demos): the app is the skeleton of the": "--install` من مجلد مواقع (dev، test، sandboxes، demos): التطبيق هو هيكل",
+  ".ddev.site. The app's source is in": ".ddev.site. شيفرة التطبيق المصدرية في",
+  "` sets up webship-js with the step pack @webship-js/nestjs-steps on such an app: its steps sign": "` يُعدّ webship-js مع حزمة الخطوات @webship-js/nestjs-steps على مثل هذا التطبيق: خطواتها تسجّل",
+  "`bash cmd-nestjs-project.sh": "`bash cmd-nestjs-project.sh",
+  "`bash cmd-tools-testing.sh": "`bash cmd-tools-testing.sh",
+  "start (node dist/main) at https://": "التشغيل الخاص به (node dist/main) على https://",
+  "NestJS": "NestJS"
+}
