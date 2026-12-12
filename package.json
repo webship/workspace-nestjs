@@ -1,10 +1,14 @@
 {
   "name": "@webship.co/workspace-nestjs",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "NestJS for Webship Workspace: the builder (`cmd-nestjs-project.sh`) in every sites folder, which makes a NestJS app with the framework's own command-line tool (its skeleton, with the NestJS step pack's demo by default; NestJS 12, or 11 with --line 11) or takes one from its repository, builds it with its own build and serves it with its own start (node dist/main) from a container of its own (Node.js in the app's container; DDEV by default, or Docker Compose, Podman or Kubernetes with --runtime). The app's server is never the container's first process, so an app without a shutdown hook stops at once. The demo's accounts get the workspace's password; the NestJS step pack is wired into the testing setup of such an app, and its AI items go in their folders: two agents, a skill, a command and two prompts for building and testing NestJS apps.",
   "main": "dist/src/index.js",
   "types": "dist/src/index.d.ts",
   "license": "ISC",
+  "funding": {
+    "type": "individual",
+    "url": "https://webship.co/sponsor"
+  },
   "engines": {
     "node": ">=24"
   },
