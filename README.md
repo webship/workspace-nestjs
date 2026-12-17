@@ -2,6 +2,10 @@
 
 # @webship.co/workspace-nestjs
 
+<!-- links:start -->
+**Links:** [npm](https://www.npmjs.com/package/@webship.co/workspace-nestjs) · [GitHub](https://github.com/webship/workspace-nestjs) · [Issues](https://github.com/webship/workspace-nestjs/issues) · [Releases](https://github.com/webship/workspace-nestjs/releases) · [Docs](https://webship.co/docs/webship-workspace/1.0.x/plugins/nestjs) · [Webship Workspace](https://webship.co/docs/webship-workspace/1.0.x)
+<!-- links:end -->
+
 NestJS for the [Webship Workspace](https://github.com/webship/workspace) dashboard: a builder that makes a NestJS app
 with the framework's own command-line tool (or takes one from its repository), builds it and serves it from a
 container of its own, the [NestJS step pack](https://github.com/webship/nestjs-steps) wired into the testing setup of
@@ -26,7 +30,7 @@ The workspace is container-based (DDEV by default): an app is a row like any oth
 listed under [What is different from a platform](#what-is-different-from-a-platform). The builder builds on DDEV by
 default, and with `--runtime` on Docker Compose, Podman or a Kubernetes cluster: see [Runtimes](#runtimes).
 
-## Use it
+## Install
 
 ```bash
 cd ~/workspace
@@ -35,6 +39,8 @@ bash core/scripts/plugins.sh --activate nestjs --with-needs    # plugins.nestjs 
 bash core/scripts/plugins.sh --install nestjs                  # the builder, functions, args, AI items
 bash core/scripts/plugins.sh --configure nestjs                # nothing to configure: it has no settings file
 ```
+
+Or the same steps with the core's command line, from the workspace: `webship-workspace plugin require nestjs --with-needs`, then `plugin activate`, `plugin install` (and `plugin configure`) with the same name.
 
 The same four steps are buttons on the dashboard's **Settings → Plugins** page. `--install` is idempotent.
 `--uninstall` removes what it placed; an AI item you edited stays.
@@ -99,6 +105,17 @@ The `workspacePlugin` block in `package.json` is the manifest the installer read
 | Recognised by | The project type | On DDEV a file the builder writes, `.ddev/config.nestjs.yaml` (it also records where the app came from); on another runtime its claim, `platform: nestjs` in the `x-webship` block of `compose.yaml` |
 | Accounts | WP-CLI | The demo's two, admin and editor, with the workspace's password in the app's settings; an app of your own keeps its own |
 | Testing | The WordPress pack | The NestJS pack, which signs in through the backend's own sign-in and reads its answers as Nest writes them |
+
+## Users and roles
+
+The accounts the plugin makes on a site, the ones a scenario signs in as, each with a real role of NestJS (the build makes them with its own tools).
+
+| User | Role in NestJS | What they can do |
+| --- | --- | --- |
+| `admin` | admin (demo) | Removes products |
+| `editor` | editor (demo) | Adds products |
+
+Roles as NestJS documents them: https://docs.nestjs.com/security/authorization
 
 ## The commands
 
